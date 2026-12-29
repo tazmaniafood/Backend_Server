@@ -34,6 +34,7 @@ server-taz/
 │       ├── taz-http.conf                     # HTTP -> HTTPS (siempre activo)
 │       ├── taz-consumidor.conf               # palfilo.com       -> /var/www/consumidor
 │       ├── taz-consumidor-mantenimiento.conf # palfilo.com       -> /var/www/mantenimiento
+│       ├── taz-asistente.conf                # asst.palfilo.com -> el chat (asistente.html)
 │       ├── taz-admin.conf                    # admin.palfilo.com -> /var/www/admin
 │       └── taz-admin-mantenimiento.conf      # admin.palfilo.com -> /var/www/mantenimiento
 ├── scripts/
@@ -94,7 +95,7 @@ Comprobar: `curl http://127.0.0.1:3000/api/salud` -> `{"ok":true,"db":"conectada
 
 ## 3. Nginx
 
-Los archivos ya vienen con `palfilo.com`, `www.palfilo.com` y `admin.palfilo.com`.
+Los archivos ya vienen con `palfilo.com`, `www.palfilo.com`, `admin.palfilo.com` y `asst.palfilo.com`.
 
 Carpetas de las páginas:
 
@@ -102,10 +103,10 @@ Carpetas de las páginas:
 mkdir -p /var/www/consumidor /var/www/admin /var/www/mantenimiento
 ```
 
-Certificado (uno para los tres nombres; los DNS ya deben apuntar al servidor):
+Certificado (uno para los cuatro nombres; los DNS ya deben apuntar al servidor):
 
 ```bash
-certbot certonly --nginx -d palfilo.com -d www.palfilo.com -d admin.palfilo.com
+certbot certonly --nginx -d palfilo.com -d www.palfilo.com -d admin.palfilo.com -d asst.palfilo.com --cert-name palfilo.com --expand
 ```
 
 Copiar configuración y activar:
@@ -117,6 +118,7 @@ rm -f /etc/nginx/sites-enabled/default
 ln -s /etc/nginx/sites-available/taz-http.conf       /etc/nginx/sites-enabled/
 ln -s /etc/nginx/sites-available/taz-consumidor.conf /etc/nginx/sites-enabled/
 ln -s /etc/nginx/sites-available/taz-admin.conf      /etc/nginx/sites-enabled/
+ln -s /etc/nginx/sites-available/taz-asistente.conf  /etc/nginx/sites-enabled/
 nginx -t && systemctl reload nginx
 ```
 
