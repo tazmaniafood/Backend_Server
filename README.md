@@ -32,13 +32,15 @@ server-taz/
 │   │   └── taz-api.conf             # /api/ -> backend (puerto 3000)
 │   └── sites-available/
 │       ├── taz-http.conf                     # HTTP -> HTTPS (siempre activo)
-│       ├── taz-consumidor.conf               # tudominio.com       -> /var/www/consumidor
-│       ├── taz-consumidor-mantenimiento.conf # tudominio.com       -> /var/www/mantenimiento
-│       ├── taz-admin.conf                    # admin.tudominio.com -> /var/www/admin
-│       └── taz-admin-mantenimiento.conf      # admin.tudominio.com -> /var/www/mantenimiento
+│       ├── taz-consumidor.conf               # palfilo.com       -> /var/www/consumidor
+│       ├── taz-consumidor-mantenimiento.conf # palfilo.com       -> /var/www/mantenimiento
+│       ├── taz-admin.conf                    # admin.palfilo.com -> /var/www/admin
+│       └── taz-admin-mantenimiento.conf      # admin.palfilo.com -> /var/www/mantenimiento
 ├── scripts/
 │   ├── instalar_servidor.sh
 │   ├── crear_tablas.sh
+│   ├── desplegar.sh             # Baja la web de GitHub y la publica
+│   ├── instalar_tareas.sh       # Publicación cada 5 min y backup nocturno
 │   └── backup.sh
 └── README.md
 ```
@@ -92,11 +94,7 @@ Comprobar: `curl http://127.0.0.1:3000/api/salud` -> `{"ok":true,"db":"conectada
 
 ## 3. Nginx
 
-Cambiar `tudominio.com` por el dominio real en todos los archivos:
-
-```bash
-sed -i 's/tudominio\.com/TU-DOMINIO.com/g' nginx/snippets/*.conf nginx/sites-available/*.conf
-```
+Los archivos ya vienen con `palfilo.com`, `www.palfilo.com` y `admin.palfilo.com`.
 
 Carpetas de las páginas:
 
@@ -107,7 +105,7 @@ mkdir -p /var/www/consumidor /var/www/admin /var/www/mantenimiento
 Certificado (uno para los tres nombres; los DNS ya deben apuntar al servidor):
 
 ```bash
-certbot certonly --nginx -d TU-DOMINIO.com -d www.TU-DOMINIO.com -d admin.TU-DOMINIO.com
+certbot certonly --nginx -d palfilo.com -d www.palfilo.com -d admin.palfilo.com
 ```
 
 Copiar configuración y activar:
@@ -126,7 +124,7 @@ nginx -t && systemctl reload nginx
 
 Cada sitio tiene su versión normal y su versión de mantenimiento. **Solo una de las
 dos puede estar activa a la vez.** La página va en `/var/www/mantenimiento/index.html`
-(sus css/imágenes en `/var/www/mantenimiento/recursos/`).
+(sus archivos en `Styles/`, `IMG/` y `JS/`).
 
 Activar mantenimiento en la tienda:
 
@@ -145,6 +143,21 @@ nginx -t && systemctl reload nginx
 ```
 
 Para el admin es igual, con `taz-admin.conf` / `taz-admin-mantenimiento.conf`.
+
+## 5. Publicar cambios de la web
+
+El servidor baja la tienda y la página de mantenimiento directo de GitHub (rama `main`):
+
+```bash
+sudo bash scripts/desplegar.sh          # publicar ahora
+sudo bash scripts/instalar_tareas.sh    # dejarlo automático: web cada 5 min, backup a las 3 am
+journalctl -u palfilo-web -n 30         # ver las últimas publicaciones
+```
+
+`instalar_tareas.sh` copia los scripts a `/usr/local/bin`. Si cambian en el repo, hay que
+volver a ejecutarlo: así un push nunca ejecuta código nuevo como root.
+
+El panel (`Frontend_admin`) no se publica mientras su contraseña esté escrita en el código.
 
 ## Tablas
 
