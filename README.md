@@ -25,7 +25,8 @@ server-taz/
 │   └── migraciones/                 # Cambios sobre una base ya creada
 │       ├── 001_pedidos_numero_secuencial.sql
 │       ├── 002_tipo_usuario_cocina.sql
-│       └── 003_un_solo_usuario.sql
+│       ├── 003_un_solo_usuario.sql
+│       └── 004_pedidos_al_panel.sql   # pedidos, entregas y mensajes en el panel
 ├── nginx/
 │   ├── snippets/
 │   │   ├── taz-ssl.conf             # Certificado y ajustes HTTPS
@@ -65,7 +66,7 @@ el espacio al inicio evita que queden en el historial):
 Volver a ejecutarlo con otra clave sirve para cambiarla.
 
 Usuario de la app `taz_app` (el que usa el backend). Solo puede leer `usuarios`,
-leer/crear `pedidos` y cambiar `pago_confirmado`; no puede borrar ni crear tablas:
+leer/crear `pedidos`, `entregas` y `mensajes`, y cambiar su estado; no puede borrar ni crear tablas:
 
 ```bash
  sudo -u postgres psql -d tazmania_db -v clave_app='CLAVE' -f database/roles/usuario_app.sql
@@ -81,6 +82,12 @@ psql -h localhost -U tazmania -d tazmania_db -f database/migraciones/002_tipo_us
 psql -h localhost -U tazmania -d tazmania_db -f database/migraciones/003_un_solo_usuario.sql
 ```
 
+La 004 va siempre, también en una instalación nueva (después de crear las tablas y antes del usuario `taz_app`):
+
+```bash
+psql -h localhost -U tazmania -d tazmania_db -f database/migraciones/004_pedidos_al_panel.sql
+```
+
 ## 2. Backend
 
 ```bash
@@ -92,6 +99,22 @@ pm2 save && pm2 startup
 ```
 
 Comprobar: `curl http://127.0.0.1:3000/api/salud` -> `{"ok":true,"db":"conectada"}`
+
+### Rutas
+
+| Ruta | Quién | Qué hace |
+|---|---|---|
+| `POST /api/pedidos` | la tienda | Crea el pedido. Con la misma `clave` no se repite |
+| `POST /api/mensajes` | la tienda | Cotización de catering o pregunta del chat |
+| `POST /api/entrar`, `POST /api/salir`, `GET /api/sesion` | el panel | Sesión en una cookie firmada (12 h) |
+| `GET /api/pedidos`, `PATCH /api/pedidos/:n` | el panel | Ver pedidos y cambiar estado o pago |
+| `POST` y `GET /api/pedidos/:n/entrega` | el panel | Foto de la entrega |
+| `GET /api/mensajes`, `PATCH /api/mensajes/:n` | el panel | Ver mensajes y marcarlos atendidos |
+
+El total lo suma el servidor, pero el precio de cada línea llega de la página: antes de cobrar por
+Stripe de forma automática hay que tener los precios también aquí.
+
+Prueba completa con una base temporal: `sudo bash backend/test/api.sh`
 
 ## 3. Nginx
 
@@ -159,12 +182,14 @@ journalctl -u palfilo-web -n 30         # ver las últimas publicaciones
 `instalar_tareas.sh` copia los scripts a `/usr/local/bin`. Si cambian en el repo, hay que
 volver a ejecutarlo: así un push nunca ejecuta código nuevo como root.
 
-El panel (`Frontend_admin`) no se publica mientras su contraseña esté escrita en el código.
+El panel (`Frontend_admin`) se publica igual: ya no lleva contraseña en el código, entra por `/api/entrar`.
 
 ## Tablas
 
 **usuarios**: `id_usuario` (aleatorio 6 dígitos), `usuario` (único), `contrasena_hash`,
 `tipo_usuario` (admin | cocina | repartidor | cliente), `creado_en`.
 
-**pedidos**: `numero_pedido` (secuencial 1, 2, 3...), `orden`, `nombre`, `celular`,
+**entregas**: `numero_pedido`, `foto`. **mensajes**: `tipo` (catering | pregunta), `celular`, `datos`, `atendido`.
+
+**pedidos**: `numero_pedido` (secuencial 1, 2, 3...), `clave`, `items`, `estado`, `cocinero`, `direccion`, `nota`, `orden`, `nombre`, `celular`,
 `monto_total`, `medio_pago`, `pago_confirmado`, `creado_en`.

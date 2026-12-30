@@ -5,7 +5,9 @@
 --
 --  Puede:
 --    usuarios -> solo LEER (para el login)
---    pedidos  -> LEER, CREAR y cambiar SOLO pago_confirmado
+--    pedidos  -> LEER, CREAR y cambiar estado, cocinero, pago y hora de entrega
+--    entregas y mensajes -> LEER, CREAR y marcar como atendido
+--  (las tablas nuevas salen de database/migraciones/004_pedidos_al_panel.sql: va antes que este archivo)
 --
 --  Uso (como postgres; espacio al inicio para no guardar en el historial):
 --     sudo -u postgres psql -d tazmania_db -v clave_app='CLAVE' -f database/roles/usuario_app.sql
@@ -35,8 +37,10 @@ REVOKE ALL ON ALL TABLES IN SCHEMA public FROM taz_app;
 
 GRANT SELECT ON usuarios TO taz_app;
 
-GRANT SELECT, INSERT ON pedidos TO taz_app;
-GRANT UPDATE (pago_confirmado) ON pedidos TO taz_app;
+GRANT SELECT, INSERT ON pedidos, entregas, mensajes TO taz_app;
+GRANT UPDATE (estado, cocinero, pago_confirmado, entregado_en) ON pedidos TO taz_app;
+GRANT UPDATE (foto, creado_en) ON entregas TO taz_app;
+GRANT UPDATE (atendido) ON mensajes TO taz_app;
 
 \echo '>> Permisos de taz_app:'
 SELECT table_name AS tabla, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS permisos

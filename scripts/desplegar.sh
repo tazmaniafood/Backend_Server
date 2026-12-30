@@ -44,5 +44,6 @@ publicar() {   # publicar <repositorio> <carpeta en /var/www>
 fallo=0
 set +e
 ( set -e; publicar Frontend_consumidor consumidor );        [ $? -eq 0 ] || fallo=1
+( set -e; publicar Frontend_admin admin );                 [ $? -eq 0 ] || fallo=1
 ( set -e; publicar Frontend_mantenimento mantenimiento );   [ $? -eq 0 ] || fallo=1
 exit "$fallo"

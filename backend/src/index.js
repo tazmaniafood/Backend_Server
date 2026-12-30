@@ -3,10 +3,13 @@
 // =========================================================
 const express = require('express');
 const db = require('./db/pool');
+const limite = require('./limite');
+const sesion = require('./sesion');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+app.disable('x-powered-by');
 app.set('trust proxy', 'loopback'); // Nginx está delante
 app.use(express.json({ limit: '100kb' }));
 
@@ -20,9 +23,21 @@ app.get('/api/salud', async (req, res) => {
   }
 });
 
-// Aquí irán las rutas de pedidos, login y Stripe
+// Inicio de sesión del panel
+app.post('/api/entrar', limite(10, 15), sesion.entrar);
+app.post('/api/salir', sesion.salir);
+app.get('/api/sesion', sesion.exigir, (req, res) => res.json({ usuario: req.sesion.u }));
+
+app.use('/api', require('./rutas/tienda')); // público: pedir, cotizar, preguntar
+app.use('/api', require('./rutas/panel'));  // solo con sesión
 
 app.use((req, res) => res.status(404).json({ error: 'No encontrado' }));
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const codigo = err.status || err.statusCode || 500;
+  if (codigo >= 500) console.error('[api]', req.method, req.path, err.message);
+  res.status(codigo).json({ error: codigo >= 500 ? 'Algo falló en el servidor' : 'No se entiende lo que llegó' });
+});
 
 async function iniciar() {
   await db.comprobarConexion();
