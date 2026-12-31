@@ -42,6 +42,7 @@ server-taz/
 │   ├── instalar_servidor.sh
 │   ├── crear_tablas.sh
 │   ├── clave_admin.sh           # Crea el usuario del panel o cambia su contraseña
+│   ├── activar_avisos.sh        # Notificaciones de pedidos al celular
 │   ├── desplegar.sh             # Baja la web de GitHub y la publica
 │   ├── instalar_tareas.sh       # Publicación cada 5 min y backup nocturno
 │   └── backup.sh
@@ -86,6 +87,8 @@ La 004 va siempre, también en una instalación nueva (después de crear las tab
 ```bash
 psql -h localhost -U tazmania -d tazmania_db -f database/migraciones/004_pedidos_al_panel.sql
 ```
+
+La 005 (notificaciones) también va siempre; la ejecuta `sudo bash scripts/activar_avisos.sh`.
 
 ## 2. Backend
 

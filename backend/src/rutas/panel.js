@@ -4,6 +4,7 @@
 const express = require('express');
 const db = require('../db/pool');
 const { exigir } = require('../sesion');
+const avisos = require('../avisos');
 
 const r = express.Router();
 const NUM = /^\d{1,15}$/;
@@ -64,6 +65,23 @@ r.get('/mensajes', exigir, async (req, res) => {
 r.patch('/mensajes/:n', exigir, async (req, res) => {
   if (!NUM.test(req.params.n) || typeof req.body?.atendido !== 'boolean') return res.status(400).json({ error: 'No se entiende' });
   await db.query('UPDATE mensajes SET atendido = $2 WHERE id_mensaje = $1', [req.params.n, req.body.atendido]);
+  res.json({ ok: true });
+});
+
+// Avisos en el celular: el panel pide la llave, anota este aparato y puede probarlo
+r.get('/avisos', exigir, (req, res) => res.set('Cache-Control', 'no-store').json({ llave: avisos.activo ? avisos.PUBLICA : '' }));
+r.post('/avisos', exigir, async (req, res) => {
+  const s = req.body?.aparato;
+  if (!avisos.activo) return res.status(503).json({ error: 'Los avisos no están activados en el servidor' });
+  if (!avisos.valido(s)) return res.status(400).json({ error: 'No se entiende el aparato' });
+  await db.query(`INSERT INTO avisos (destino, p256dh, auth, usuario) VALUES ($1, $2, $3, $4)
+    ON CONFLICT (destino) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, usuario = EXCLUDED.usuario`, [s.endpoint, s.keys.p256dh, s.keys.auth, req.sesion.u]);
+  if (req.body.probar !== true) return res.json({ ok: true });
+  const n = await avisos.mandar([{ destino: s.endpoint, p256dh: s.keys.p256dh, auth: s.keys.auth }], { titulo: 'Avisos activados', texto: 'Así te llega un pedido nuevo, aunque la app esté cerrada.', clave: 'prueba', ir: 'cocina.html' });
+  res.status(n ? 200 : 502).json(n ? { ok: true } : { error: 'No salió el aviso de prueba' });
+});
+r.post('/avisos/quitar', exigir, async (req, res) => {
+  if (typeof req.body?.destino === 'string') await avisos.quitar(req.body.destino);
   res.json({ ok: true });
 });
 

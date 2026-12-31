@@ -9,7 +9,7 @@ assert.equal((await j('POST', '/mensajes', { clave: crypto.randomUUID(), tipo: '
 assert.equal((await j('POST', '/mensajes', { clave: crypto.randomUUID(), tipo: 'pregunta', celular: '4085550102', datos: { pregunta: '¿Llevan a Milpitas?' } })).s, 201);
 assert.equal((await j('POST', '/mensajes', { clave: crypto.randomUUID(), tipo: 'otro', celular: '4085550102' })).s, 400);
 for (const x of ['/pedidos', '/mensajes', '/sesion', `/pedidos/${n}/entrega`]) assert.equal((await j('GET', x)).s, 401, x);
-assert.equal((await j('PATCH', '/pedidos/' + n, { estado: 'listo' })).s, 401);
+assert.equal((await j('PATCH', '/pedidos/' + n, { estado: 'listo' })).s, 401); assert.equal((await j('POST', '/avisos', {})).s, 401); assert.equal((await j('GET', '/avisos')).s, 401);
 assert.equal((await j('POST', '/entrar', { usuario: 'admin', clave: 'mala' })).s, 401);
 assert.equal((await j('POST', '/entrar', { usuario: "' OR 1=1 --", clave: 'x' })).s, 401);
 r = await j('POST', '/entrar', { usuario: 'Admin', clave: 'clave de prueba' }); assert.equal(r.s, 200); assert.match(r.c, /HttpOnly/); assert.match(r.c, /SameSite=Strict/); cookie = r.c.split(';')[0];
@@ -21,6 +21,17 @@ assert.equal((await j('POST', `/pedidos/${n}/entrega`, new Uint8Array([255, 216,
 r = await j('GET', `/pedidos/${n}/entrega`); assert.equal(r.b.byteLength, 4);
 p = (await j('GET', '/pedidos')).b.find((x) => x.id === n); assert.equal(p.estado, 'entregado'); assert.equal(p.pagado, true); assert.ok(p.fotoEnviada && p.entregado);
 r = await j('GET', '/mensajes'); assert.equal(r.b.length, 2); assert.equal((await j('PATCH', '/mensajes/' + r.b[0].id, { atendido: true })).s, 200);
+// Avisos: solo con sesión, solo a servicios de verdad, una vez por pedido, sin datos del cliente
+const { createECDH, randomBytes } = await import('node:crypto'), { readFileSync } = await import('node:fs'), ec = createECDH('prime256v1'); ec.generateKeys();
+const aparato = (id, host = 'fcm.googleapis.com/fcm/send') => ({ endpoint: `https://${host}/${id}`, keys: { p256dh: ec.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') } });
+const espera = () => new Promise((ok) => setTimeout(ok, 400)), log = () => readFileSync(process.env.PUSH_LOG, 'utf8').trim().split('\n').filter(Boolean);
+assert.ok((await j('GET', '/avisos')).b.llave.length > 60);
+for (const h of ['127.0.0.1:5432', 'evil.com', 'fcm.googleapis.com.evil.com', 'x@evil.com']) assert.equal((await j('POST', '/avisos', { aparato: aparato('a', h) })).s, 400, h);
+assert.equal((await j('POST', '/avisos', { aparato: aparato('uno'), probar: true })).s, 200); assert.equal((await j('POST', '/avisos', { aparato: aparato('muerto') })).s, 200); assert.equal((await j('POST', '/avisos', { aparato: aparato('dos', 'web.push.apple.com') })).s, 200);
+assert.equal(log().length, 1); const nuevo = { ...pedido, clave: crypto.randomUUID() }; await j('POST', '/pedidos', nuevo); await j('POST', '/pedidos', nuevo); await espera();
+let l = log().slice(1); assert.deepEqual(l.map((x) => x.split(' ')[0]).sort(), ['dos', 'uno'], 'una vez por aparato'); assert.match(l[0], /Pedido nuevo #/); assert.doesNotMatch(l[0], /Neil|Lincoln|0141/);
+await j('POST', '/avisos/quitar', { destino: aparato('uno').endpoint }); await j('POST', '/mensajes', { clave: crypto.randomUUID(), tipo: 'pregunta', celular: '4085550102', datos: { pregunta: '¿Abren hoy?' } }); await espera();
+l = log().slice(3); assert.equal(l.length, 1); assert.match(l[0], /^dos .*Abren hoy/);
 const firma = cookie; cookie = firma.slice(0, -3) + 'abc'; assert.equal((await j('GET', '/pedidos')).s, 401, 'cookie alterada'); cookie = '';
 let ult; for (let i = 0; i < 12; i++) ult = await j('POST', '/entrar', { usuario: 'admin', clave: 'mala' }); assert.equal(ult.s, 429);
 console.log('Todo bien');

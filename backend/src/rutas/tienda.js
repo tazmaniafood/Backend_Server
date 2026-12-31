@@ -6,6 +6,7 @@
 const { Router } = require('express');
 const db = require('../db/pool');
 const limite = require('../limite');
+const { avisar } = require('../avisos');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const txt = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max) : '');
@@ -37,6 +38,8 @@ r.post('/pedidos', limite(12, 10), async (req, res) => {
   // Si la clave ya existía es un reintento del mismo pedido: se responde con el mismo número
   const n = rows[0] || (await db.query('SELECT numero_pedido FROM pedidos WHERE clave = $1', [b.clave])).rows[0];
   res.status(rows[0] ? 201 : 200).json({ numero: Number(n.numero_pedido), total });
+  // En la pantalla bloqueada va qué pidieron, no quién ni a dónde
+  if (rows[0]) avisar({ titulo: `Pedido nuevo #${n.numero_pedido}`, texto: `${items.map((i) => `${i.q}x ${i.n}`).join(', ').slice(0, 140)}\n$${total.toFixed(2)}`, clave: `pedido-${n.numero_pedido}`, ir: 'cocina.html' });
 });
 
 r.post('/mensajes', limite(8, 10), async (req, res) => {
@@ -52,8 +55,9 @@ r.post('/mensajes', limite(8, 10), async (req, res) => {
     if (!datos.pregunta) return mal(res, 'Falta la pregunta');
   } else return mal(res, 'No se entiende el mensaje');
   datos.idioma = b.idioma === 'en' ? 'en' : 'es';
-  await db.query('INSERT INTO mensajes (clave, tipo, nombre, celular, datos) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (clave) DO NOTHING', [b.clave, b.tipo, nombre, cel, JSON.stringify(datos)]);
+  const { rowCount } = await db.query('INSERT INTO mensajes (clave, tipo, nombre, celular, datos) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (clave) DO NOTHING', [b.clave, b.tipo, nombre, cel, JSON.stringify(datos)]);
   res.status(201).json({ ok: true });
+  if (rowCount) avisar({ titulo: b.tipo === 'catering' ? 'Piden una cotización' : 'Tienes una pregunta', texto: b.tipo === 'catering' ? `${datos.evento}, ${datos.personas} personas` : datos.pregunta.slice(0, 140), clave: `mensaje-${b.clave}`, ir: 'mensajes.html' });
 });
 
 module.exports = r;
