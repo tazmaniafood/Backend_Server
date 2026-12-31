@@ -41,6 +41,7 @@ server-taz/
 ├── scripts/
 │   ├── instalar_servidor.sh
 │   ├── crear_tablas.sh
+│   ├── clave_admin.sh           # Crea el usuario del panel o cambia su contraseña
 │   ├── desplegar.sh             # Baja la web de GitHub y la publica
 │   ├── instalar_tareas.sh       # Publicación cada 5 min y backup nocturno
 │   └── backup.sh
@@ -56,14 +57,12 @@ sudo -u postgres psql -v clave='TuClaveSegura' -f database/crear_db.sql
 bash scripts/crear_tablas.sh
 ```
 
-Usuario inicial (la clave se pasa al ejecutar, nunca se guardan en el repo;
-el espacio al inicio evita que queden en el historial):
+Usuario del panel (pregunta usuario y contraseña; no quedan en el historial).
+El mismo comando sirve para cambiar la contraseña:
 
 ```bash
- psql -h localhost -U tazmania -d tazmania_db -v clave_admin='CLAVE' -f database/datos/usuarios_iniciales.sql
+sudo bash scripts/clave_admin.sh
 ```
-
-Volver a ejecutarlo con otra clave sirve para cambiarla.
 
 Usuario de la app `taz_app` (el que usa el backend). Solo puede leer `usuarios`,
 leer/crear `pedidos`, `entregas` y `mensajes`, y cambiar su estado; no puede borrar ni crear tablas:
