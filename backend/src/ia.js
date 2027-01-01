@@ -7,7 +7,7 @@
 const db = require('./db/pool');
 const { menu, precio, norm, slug } = require('./menu');
 
-const CLAVE = process.env.IA_CLAVE || '', MODELO = process.env.IA_MODELO || 'gemini-3.1-flash-lite';
+const CLAVE = process.env.IA_CLAVE || '', MODELO = process.env.IA_MODELO || 'gemini-3.5-flash-lite';
 const API = process.env.IA_API || 'https://generativelanguage.googleapis.com';
 const activa = process.env.IA_PROVEEDOR === 'gemini' && !!CLAVE;
 const TOPE = Number(process.env.IA_TOPE_DIA) || 600, VUELTAS = 3, MEMORIA = 10;
