@@ -90,6 +90,12 @@ psql -h localhost -U tazmania -d tazmania_db -f database/migraciones/004_pedidos
 
 La 005 (notificaciones) también va siempre; la ejecuta `sudo bash scripts/activar_avisos.sh`.
 
+Claves de la IA del chat y de Stripe (se pegan ocultas, se comprueban y quedan solo en `backend/.env`):
+
+```bash
+sudo bash scripts/poner_claves.sh
+```
+
 ## 2. Backend
 
 ```bash

@@ -3,3 +3,4 @@ node_modules/
 *.sql.gz
 backups/
 backend/.env.antes
+backend/.env.nuevo
