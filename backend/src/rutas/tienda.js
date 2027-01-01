@@ -11,6 +11,7 @@ const { avisar } = require('../avisos');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const txt = (v, max) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, max) : '');
 const celular = (v) => { const s = txt(v, 20), n = s.replace(/\D/g, '').length; return n >= 8 && n <= 15 ? s : ''; };
+const correo = (v) => { const s = txt(v, 120).toLowerCase(); return /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/.test(s) ? s : ''; };
 const mal = (res, error) => res.status(400).json({ error });
 const r = Router();
 
@@ -43,21 +44,22 @@ r.post('/pedidos', limite(12, 10), async (req, res) => {
 });
 
 r.post('/mensajes', limite(8, 10), async (req, res) => {
-  const b = req.body || {}, d = b.datos || {}, cel = celular(b.celular), nombre = txt(b.nombre, 100);
+  const b = req.body || {}, d = b.datos || {}, cel = celular(b.celular), mail = correo(b.correo), nombre = txt(b.nombre, 100);
   if (!UUID.test(b.clave)) return mal(res, 'Falta la clave del mensaje');
-  if (!cel) return mal(res, 'Falta el celular');
+  if (!cel && !mail) return mal(res, 'Falta el celular o el correo');
   let datos;
   if (b.tipo === 'catering') {
     datos = { evento: txt(d.evento, 60), personas: Math.min(90, Math.max(1, Number.parseInt(d.personas, 10) || 0)), fecha: txt(d.fecha, 10), ciudad: txt(d.ciudad, 80), nota: txt(d.nota, 600) };
     if (!nombre || !datos.evento || !datos.fecha || !datos.ciudad) return mal(res, 'Faltan datos del evento');
   } else if (b.tipo === 'pregunta') {
-    datos = { pregunta: txt(d.pregunta, 500) };
+    datos = { pregunta: txt(d.pregunta, 500), resumen: txt(d.resumen, 1500) }; // resumen: lo que se habló con el chat antes de preguntar
     if (!datos.pregunta) return mal(res, 'Falta la pregunta');
   } else return mal(res, 'No se entiende el mensaje');
   datos.idioma = b.idioma === 'en' ? 'en' : 'es';
+  if (mail) datos.correo = mail;
   const { rowCount } = await db.query('INSERT INTO mensajes (clave, tipo, nombre, celular, datos) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (clave) DO NOTHING', [b.clave, b.tipo, nombre, cel, JSON.stringify(datos)]);
   res.status(201).json({ ok: true });
-  if (rowCount) avisar({ titulo: b.tipo === 'catering' ? 'Piden una cotización' : 'Tienes una pregunta', texto: b.tipo === 'catering' ? `${datos.evento}, ${datos.personas} personas` : datos.pregunta.slice(0, 140), clave: `mensaje-${b.clave}`, ir: 'mensajes.html' });
+  if (rowCount) avisar({ titulo: b.tipo === 'catering' ? 'Piden una cotización' : 'El chat te pasó una pregunta', texto: b.tipo === 'catering' ? `${datos.evento}, ${datos.personas} personas` : datos.pregunta.slice(0, 140), clave: `mensaje-${b.clave}`, ir: 'respuestas.html' });
 });
 
 module.exports = r;

@@ -7,6 +7,8 @@ r = await j('POST', '/pedidos', pedido); assert.equal(r.s, 200); assert.equal(r.
 for (const c of [{ items: [] }, { celular: '12' }, { direccion: '' }, { pago: 'nequi' }, { clave: 'x' }, { items: [{ q: 1, n: 'x', p: -5 }] }, { items: [{ q: 1.5, n: 'x', p: 5 }] }]) assert.equal((await j('POST', '/pedidos', { ...pedido, clave: crypto.randomUUID(), ...c })).s, 400, JSON.stringify(c));
 assert.equal((await j('POST', '/mensajes', { clave: crypto.randomUUID(), tipo: 'catering', nombre: 'Ana', celular: '4085550102', datos: { evento: 'Cumpleaños', personas: 30, fecha: '2027-01-20', ciudad: 'San José' } })).s, 201);
 assert.equal((await j('POST', '/mensajes', { clave: crypto.randomUUID(), tipo: 'pregunta', celular: '4085550102', datos: { pregunta: '¿Llevan a Milpitas?' } })).s, 201);
+assert.equal((await j('POST', '/mensajes', { clave: crypto.randomUUID(), tipo: 'pregunta', correo: 'Ana@Correo.com', datos: { pregunta: '¿Hay sin gluten?', resumen: 'Quería una pizza\nEs celíaca' } })).s, 201);
+assert.equal((await j('POST', '/mensajes', { clave: crypto.randomUUID(), tipo: 'pregunta', correo: 'ana@', datos: { pregunta: 'hola' } })).s, 400);
 assert.equal((await j('POST', '/mensajes', { clave: crypto.randomUUID(), tipo: 'otro', celular: '4085550102' })).s, 400);
 for (const x of ['/pedidos', '/mensajes', '/sesion', `/pedidos/${n}/entrega`]) assert.equal((await j('GET', x)).s, 401, x);
 assert.equal((await j('PATCH', '/pedidos/' + n, { estado: 'listo' })).s, 401); assert.equal((await j('POST', '/avisos', {})).s, 401); assert.equal((await j('GET', '/avisos')).s, 401);
@@ -20,7 +22,7 @@ assert.equal((await j('POST', `/pedidos/${n}/entrega`, new Uint8Array([1, 2, 3])
 assert.equal((await j('POST', `/pedidos/${n}/entrega`, new Uint8Array([255, 216, 255, 1]), { 'Content-Type': 'image/jpeg' })).s, 200);
 r = await j('GET', `/pedidos/${n}/entrega`); assert.equal(r.b.byteLength, 4);
 p = (await j('GET', '/pedidos')).b.find((x) => x.id === n); assert.equal(p.estado, 'entregado'); assert.equal(p.pagado, true); assert.ok(p.fotoEnviada && p.entregado);
-r = await j('GET', '/mensajes'); assert.equal(r.b.length, 2); assert.equal((await j('PATCH', '/mensajes/' + r.b[0].id, { atendido: true })).s, 200);
+r = await j('GET', '/mensajes'); assert.equal(r.b.length, 3); { const c = r.b.find((m) => m.datos.correo); assert.equal(c.datos.correo, 'ana@correo.com'); assert.equal(c.tel, ''); assert.match(c.datos.resumen, /celíaca/); } assert.equal((await j('PATCH', '/mensajes/' + r.b[0].id, { atendido: true })).s, 200);
 // Avisos: solo con sesión, solo a servicios de verdad, una vez por pedido, sin datos del cliente
 const { createECDH, randomBytes } = await import('node:crypto'), { readFileSync } = await import('node:fs'), ec = createECDH('prime256v1'); ec.generateKeys();
 const aparato = (id, host = 'fcm.googleapis.com/fcm/send') => ({ endpoint: `https://${host}/${id}`, keys: { p256dh: ec.getPublicKey('base64url'), auth: randomBytes(16).toString('base64url') } });

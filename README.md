@@ -107,11 +107,11 @@ Comprobar: `curl http://127.0.0.1:3000/api/salud` -> `{"ok":true,"db":"conectada
 | Ruta | Quién | Qué hace |
 |---|---|---|
 | `POST /api/pedidos` | la tienda | Crea el pedido. Con la misma `clave` no se repite |
-| `POST /api/mensajes` | la tienda | Cotización de catering o pregunta del chat |
+| `POST /api/mensajes` | la tienda | Cotización de catering o pregunta que el chat no resolvió (con `celular` o `correo`, y `datos.resumen`) |
 | `POST /api/entrar`, `POST /api/salir`, `GET /api/sesion` | el panel | Sesión en una cookie firmada (12 h) |
 | `GET /api/pedidos`, `PATCH /api/pedidos/:n` | el panel | Ver pedidos y cambiar estado o pago |
 | `POST` y `GET /api/pedidos/:n/entrega` | el panel | Foto de la entrega |
-| `GET /api/mensajes`, `PATCH /api/mensajes/:n` | el panel | Ver mensajes y marcarlos atendidos |
+| `GET /api/mensajes`, `PATCH /api/mensajes/:n` | el panel | Página Respuestas: verlos y marcarlos atendidos |
 
 El total lo suma el servidor, pero el precio de cada línea llega de la página: antes de cobrar por
 Stripe de forma automática hay que tener los precios también aquí.
