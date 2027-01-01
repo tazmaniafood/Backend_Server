@@ -15,7 +15,8 @@ createServer(async (q, r) => {
       return fin([{ text: 'pensando', thought: true }, { text: '**Oye:** ' + JSON.stringify(u.parts.map((p) => p.functionResponse.response)) }]);
     }
     if (/recomienda/.test(m)) return fin([{ text: 'Esta llena bastante.' }, ...f(['mostrar_platos', { nombres: ['La Rebosá', 'no existe'] }])]);
-    if (/hawaiana sin tamaño/.test(m)) return fin(f(['agregar', { nombre: 'Hawaiana', cantidad: 1 }]));
+    if (/hawaiana sin tamaño/.test(m)) return fin(f(['agregar', { nombre: 'Hawaiana', cantidad: 2, sin: ['jamón'] }]));
+    if (/con mensaje/.test(m)) return fin(f(['mostrar_platos', { nombres: ['La Rebosá'], mensaje: 'Esta les rinde a los cuatro.' }]));
     if (/dos hawaianas/.test(m)) return fin([{ text: 'Listo, van.' }, ...f(['agregar', { nombre: 'Pizza Hawaiana', cantidad: 2, tamano: 'Medium', extras: ['Maíz', 'Maíz'], sin: ['jamón'], borde: 'Queso' }], ['agregar', { nombre: 'Coca Cola', cantidad: 1, tamano: '2 litros' }])]);
     if (/mitad/.test(m)) return fin([{ text: 'Va.' }, ...f(['agregar', { nombre: 'hawaiana', otra_mitad: 'tropical', cantidad: 1, tamano: 'Familiar' }])]);
     if (/quita/.test(m)) return fin(f(['cambiar', { linea: 1, cantidad: 0 }]));

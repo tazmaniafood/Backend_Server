@@ -6,6 +6,10 @@
 // =========================================================
 const db = require('./db/pool');
 const { menu, precio, norm, slug } = require('./menu');
+const { txt } = require('./textos');
+
+/** En qué idioma escribió, para las frases que pone el servidor. Si no se sabe, el de la página. */
+const idiomaDe = (t, pagina) => { const n = (r) => (` ${t.toLowerCase()} `.match(r) || []).length, i = n(/\b(the|what|is|are|you|i|and|with|without|want|can|have|do|please|how|my|it|of|for|no|give|me|like)\b/g), e = n(/[ñ¿¡áéíóú]|\b(el|la|los|las|que|de|y|con|sin|quiero|una?|dame|por|para|es|me|mi|cu[aá]nto|dos|tres|hay|no|como)\b/g); return i === e ? pagina : i > e ? 'en' : 'es'; };
 
 const CLAVE = process.env.IA_CLAVE || '', MODELO = process.env.IA_MODELO || 'gemini-3.5-flash-lite';
 const API = process.env.IA_API || 'https://generativelanguage.googleapis.com';
@@ -26,9 +30,9 @@ function guia(M) {
   const porPrecio = (L) => { const G = new Map(); for (const o of L) G.set(o.p, [...(G.get(o.p) || []), o.n]); return [...G].map(([p, n]) => `${bajo(n)} ${num(p)}`).join('; '); };
   const beb = de('bebida');
   return `Eres Mi Llave, la IA de Pa'l Filo, comida rápida costeña colombiana en San José, California. Atiendes el chat.
-Estilo: una o dos frases, máximo 30 palabras, cálido, tuteas, a lo sumo una palabra costeña (mi llave, bacano). Sin listas ni emojis. Contesta en el idioma de la persona (platos en español).
+Estilo: una o dos frases, máximo 30 palabras, cálido, tuteas, a lo sumo una palabra costeña (mi llave, bacano). Sin listas ni emojis. Escribe siempre en el idioma del último mensaje de la persona (platos en español).
 Reglas:
-- No describas platos con texto: usa mostrar_platos (1 a 3) y di una frase corta en el mismo turno. Si no sabes cuántos son, puedes preguntar.
+- No describas platos con texto: usa mostrar_platos (1 a 3); en mensaje di por qué esos, sin repetir ingredientes. Si no sabes cuántos son, puedes preguntar.
 - Si quiere algo, agregar de una, sin confirmar. Si no dijo el tamaño de pizza o bebida, llama agregar sin tamano: el sistema lo pregunta.
 - Si es todo o quiere pagar: terminar. Nunca pidas dirección ni tarjeta aquí.
 - No inventes platos, precios, descuentos, zonas, tiempos ni costo de domicilio, ni sumes. Alergias, gluten, quejas, cancelar, zona o costo de envío: equipo.
@@ -50,13 +54,13 @@ const HERRAMIENTAS = (() => {
   const T = { type: 'string' }, N = { type: 'integer' }, L = { type: 'array', items: T };
   const f = (name, description, properties, required) => ({ name, description, ...(properties ? { parameters: { type: 'object', properties, required } } : {}) });
   return [
-    f('mostrar_platos', 'Tarjetas con foto y precio', { nombres: L }, ['nombres']),
+    f('mostrar_platos', 'Tarjetas con foto y precio', { nombres: L, mensaje: T }, ['nombres', 'mensaje']),
     f('agregar', 'Un producto al pedido', { nombre: T, cantidad: N, tamano: T, otra_mitad: { ...T, description: 'otra pizza, si es mitad y mitad' }, borde: T, extras: L, salsas: L, sin: { ...L, description: 'lo que no quiere, en español' } }, ['nombre', 'cantidad']),
     f('cambiar', 'Cambia una línea del pedido; cantidad 0 la quita', { linea: N, cantidad: N }, ['linea', 'cantidad']),
     f('ver_pedido', 'Abre el pedido'),
     f('terminar', 'Abre dirección y pago'),
     f('estado_pedido', 'Cómo va un pedido ya hecho', { numero: N, celular: T }, ['numero', 'celular']),
-    f('equipo', 'Formulario para que conteste una persona', { pregunta: T }, ['pregunta']),
+    f('equipo', 'Formulario para que conteste una persona', { pregunta: T, mensaje: T }, ['pregunta', 'mensaje']),
     f('catering', 'Botón para cotizar'),
     f('armar', 'Botón para armar la pizza en la página'),
   ];
@@ -76,7 +80,7 @@ const verCarro = (C) => (C.length ? `${C.map((i, k) => `${k + 1}. ${i.q}x ${i.n}
 /** Hace lo que pidió la IA. Siempre devuelve algo que ella pueda leer: { ok } o { error }. */
 async function hacer(e, nombre, a) {
   const { M } = e, lista = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 20) : []), ver = (b) => { if (!e.bloques.some((x) => JSON.stringify(x) === JSON.stringify(b))) e.bloques.push(b); };
-  const en = e.idioma === 'en', di = (es, i) => e.dichos.push(en ? i : es);
+  const en = e.idioma === 'en', di = (es, i) => e.dichos.push(txt(a.mensaje, 260) || (e.habla === 'en' ? i : es));
   if (nombre === 'mostrar_platos') {
     const ids = [...new Set(lista(a.nombres).map((x) => platoDe(M, x)?.id).filter(Boolean))].slice(0, 4);
     if (!ids.length) return { error: 'Ninguno está en el menú' };
@@ -86,7 +90,11 @@ async function hacer(e, nombre, a) {
     const d = platoDe(M, a.nombre), q = Number(a.cantidad) || 1; if (!d) return { error: `"${a.nombre}" no está en el menú` };
     if (!Number.isInteger(q) || q < 1 || q > 20) return { error: 'La cantidad va de 1 a 20; para más, catering' };
     // sin el tamaño no hace falta volver a preguntarle a la IA: se muestra la tarjeta y se pregunta
-    const falta = () => { ver({ t: 'platos', ids: [d.id] }); e.falta.push(en ? `What size for the ${d.nombre}?` : `¿De qué tamaño la ${d.nombre}?`); e.notas.push(`falta el tamaño de ${q}x ${d.nombre}`); return { ok: true }; };
+    const falta = async () => {
+      // cada botón de la tarjeta lleva lo que pidió (cuántos, extras, sin…): tocar el tamaño no pierde nada
+      const op = [];
+      for (const t of d.tams || M.tams.map((x) => x.n)) { const z = { ...e, carro: [], notas: [], dichos: [], falta: [], bloques: [] }; const r = await hacer(z, 'agregar', { ...a, tamano: t }); if (!r.ok || !z.carro[0]) return r; const k = z.carro[0]; op.push({ l: t, name: k.name, lines: k.lines, unit: k.p, q }); }
+      ver({ t: 'tamano', id: d.id, op }); e.falta.push(e.habla === 'en' ? `What size for the ${d.nombre}?` : `¿De qué tamaño la ${d.nombre}?`); e.notas.push(`falta el tamaño de ${q}x ${d.nombre}`); return { ok: true }; };
     const hallar = (L, v) => { const C = new Map(); for (const x of lista(v)) { const o = opcionDe(L, x); if (!o) throw new Error(`No existe ${x}`); C.set(o, (C.get(o) || 0) + 1); } return [...C].map(([o, k]) => (en ? o.en : o.n) + (k > 1 ? ` x${k}` : '')).join(', '); };
     let n = d.nombre, l = [], ex, sa; try { ex = hallar(M.extras, a.extras); sa = hallar(M.salsas, a.salsas); } catch (x) { return { error: x.message }; }
     if (d.tipo === 'pizza') {
@@ -143,7 +151,7 @@ async function preguntar(cuerpo, corte) {
 /** Una respuesta: { texto, bloques, carro, abre, notas, tokens } */
 async function responder({ conversacion, texto, idioma, carro, previo }) {
   const M = await menu(), corte = AbortSignal.timeout(22000);
-  const e = { M, idioma, bloques: [], notas: [], dichos: [], falta: [], cambio: false, abre: '', carro: [] };
+  const e = { M, idioma, habla: idiomaDe(texto, idioma), bloques: [], notas: [], dichos: [], falta: [], cambio: false, abre: '', carro: [] };
   carro.forEach((i, o) => { const v = precio(M, i); e.carro.push({ n: i.n, d: i.d, p: i.p, ...(v || {}), q: i.q, o }); });
   const [{ rows: antes }, { rows: pedidos }] = await Promise.all([
     db.query('SELECT quien, texto, notas FROM chat_mensajes WHERE conversacion = $1 ORDER BY id DESC LIMIT $2', [conversacion, MEMORIA]),

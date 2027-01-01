@@ -8,7 +8,9 @@ const conversacion = crypto.randomUUID(), di = async (texto, carro = [], x = {})
 let r = await di('hola'); assert.equal(r.s, 200); assert.equal(r.b.texto, 'Hola, mi llave.');
 r = await di('recomienda algo'); assert.deepEqual(r.b.bloques, [{ t: 'platos', ids: ['la-rebosa'] }]); assert.equal(r.b.carro, undefined);
 let v = (await visto()).at(-1); assert.deepEqual(v.contents.map((c) => c.role), ['user', 'model', 'user'], 'se acuerda de lo anterior'); assert.match(v.system_instruction.parts[0].text, /Hawaiana 13\/19\/24/);
-r = await di('hawaiana sin tamaño'); assert.equal(r.b.texto, '¿De qué tamaño la Pizza Hawaiana?'); assert.deepEqual(r.b.bloques, [{ t: 'platos', ids: ['pizza-hawaiana'] }]); assert.equal(r.b.carro, undefined);
+r = await di('hawaiana sin tamaño'); assert.equal(r.b.texto, '¿De qué tamaño la Pizza Hawaiana?'); assert.equal(r.b.bloques[0].t, 'tamano'); assert.deepEqual(r.b.bloques[0].op[1], { l: 'Medium', name: 'Pizza Hawaiana', lines: ['Medium', 'Hawaiana', 'Sin jamón'], unit: 19, q: 2 }); assert.equal(r.b.carro, undefined);
+r = await di('please add a hawaiana sin tamaño for me, what size do you have'); assert.equal(r.b.texto, 'What size for the Pizza Hawaiana?');
+r = await di('callada con mensaje'); assert.equal(r.b.texto, 'Esta les rinde a los cuatro.');
 r = await di('dos hawaianas', [{ q: 1, n: 'La Rebosá', d: '', p: 1 }]);
 assert.deepEqual(r.b.carro, [{ q: 1, o: 0 }, { q: 2, name: 'Pizza Hawaiana', lines: ['Medium', 'Hawaiana', 'Borde de queso', 'Extra: Maíz x2', 'Sin jamón'], unit: 25 }, { q: 1, name: 'Coca-Cola 2 L', lines: ['Bebida'], unit: 5.5 }]);
 r = await di('dos hawaianas', [], { idioma: 'en' }); assert.deepEqual(r.b.carro[0].lines, ['Medium', 'Hawaiana', 'Borde de queso', 'Extra: Corn x2', 'Sin jamón']);
