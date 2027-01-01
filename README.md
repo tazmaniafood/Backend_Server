@@ -126,6 +126,7 @@ Comprobar: `curl http://127.0.0.1:3000/api/salud` -> `{"ok":true,"db":"conectada
 | `GET /api/mensajes`, `PATCH /api/mensajes/:n` | el panel | Página Respuestas: verlos y marcarlos atendidos |
 
 | `POST /api/chat`, `POST /api/chat/borrar` | el chat | Mi Llave con IA (Gemini). Guarda la charla y la borra a los 90 días sin uso |
+| `POST /api/chat/audio` | el chat | Nota de voz a texto (Gemini). El audio no se guarda |
 | `GET /api/opciones` | la tienda | Si la IA y el pago en línea están prendidos |
 | `GET /api/pagos/:clave` | la tienda | Al volver de Stripe: si quedó pago |
 

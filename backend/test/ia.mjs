@@ -19,6 +19,10 @@ r = await di('quiero pagar', [{ q: 1, n: 'La Rebosá', d: '', p: 19 }]); assert.
 r = await di('tengo alergia'); assert.deepEqual(r.b.bloques, [{ t: 'equipo', pregunta: '¿Tiene maní?' }]);
 assert.equal((await di('caete')).s, 503); assert.equal((await di('callado')).s, 503); assert.equal((await di('')).s, 400); assert.equal((await j('POST', '/chat', { conversacion: 'x', texto: 'hola' })).s, 400);
 
+// Notas de voz
+const wav = (fin = 1, n = 9000) => { const b = Buffer.alloc(n); b.write('RIFF', 0); b.write('WAVE', 8); b[n - 1] = fin; return b; }, oye = async (b, t = 'audio/wav') => { const x = await fetch(U + '/chat/audio', { method: 'POST', headers: { 'Content-Type': t }, body: b }); return { s: x.status, b: await x.json() }; };
+assert.deepEqual((await oye(wav())).b, { texto: 'dos hawaianas' }); assert.deepEqual((await oye(wav(7))).b, { texto: '' }); assert.equal((await oye(wav(1, 2200000))).s, 413); assert.equal((await oye(Buffer.alloc(9000))).s, 400); assert.equal((await oye(wav(), 'audio/mp4')).s, 400); assert.equal((await oye(wav(1, 2000000))).s, 200);
+
 // Precio del servidor: aunque la página mande otro. En inglés, a la cocina le llega en español
 const base = () => ({ clave: crypto.randomUUID(), conversacion, nombre: 'Ana', celular: '(408) 555-0199', direccion: '1 Main St, San José', pago: 'stripe', prueba: true, sitio: 'asst', items: [{ q: 2, n: 'Pizza Hawaiana', d: 'Family · Hawaiana · Borde de cheese · Extra: Ham x2', p: 1 }] });
 const a = base(); r = await j('POST', '/pedidos', a); assert.equal(r.s, 201); assert.equal(r.b.total, 62); assert.match(r.b.pagar, /^https:\/\/checkout\.stripe\.com\/cs_test_/); const n = r.b.numero, url = r.b.pagar, ses = url.split('/').pop();

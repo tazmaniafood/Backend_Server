@@ -8,6 +8,7 @@ createServer(async (q, r) => {
   if (q.url.includes(':generateContent')) {
     const b = JSON.parse(t); visto.push(b); if (q.headers['x-goog-api-key'] !== 'AIza-falsa-para-pruebas') return di({ error: {} }, 401);
     if (b.generationConfig.thinkingConfig && visto.length === 1) return di({ error: { message: 'thinking level not supported' } }, 400);
+    const voz = b.contents[0].parts[1]?.inline_data; if (voz) return di({ candidates: [{ content: { role: 'model', parts: [{ text: 'pienso', thought: true }, { text: Buffer.from(voz.data, 'base64').at(-1) === 7 ? 'VACIO' : ' dos hawaianas\n' }] } }] });
     const u = b.contents.at(-1), m = u.parts.at(-1).text || '', f = (...L) => L.map(([name, args], i) => ({ functionCall: { id: 'c' + i, name, args }, thoughtSignature: 'firma' + i })), fin = (parts) => di({ candidates: [{ content: { role: 'model', parts } }], usageMetadata: { totalTokenCount: 100 } });
     if (u.parts[0].functionResponse) {
       if (b.contents.at(-2).parts.find((p) => p.functionCall).thoughtSignature !== 'firma0') return di({ error: { message: 'falta la firma' } }, 400);

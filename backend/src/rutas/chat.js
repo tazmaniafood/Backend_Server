@@ -3,14 +3,14 @@
 //  respuestas fijas: nadie se queda sin atención.
 //  La charla queda guardada para que se acuerde; se borra a los 90 días sin uso.
 // =========================================================
-const { Router } = require('express');
+const express = require('express');
 const db = require('../db/pool');
 const limite = require('../limite');
 const ia = require('../ia');
 const { UUID, txt } = require('../textos');
 const stripe = require('../stripe');
 
-const r = Router();
+const r = express.Router();
 
 r.get('/opciones', (req, res) => res.set('Cache-Control', 'no-store').json({ ia: ia.activa, pagos: stripe.modo }));
 
@@ -29,6 +29,18 @@ r.post('/chat', limite(40, 10), async (req, res) => {
     });
     res.json(sale);
   } catch (e) { console.error('[ia]', e.message); res.status(503).json({ error: 'La IA no contestó' }); }
+});
+
+// Nota de voz: devuelve lo que dijo y la página sigue como si lo hubiera escrito. El audio no se guarda en
+// ninguna parte; en la memoria del chat queda el texto. WAV mono de 16 kHz, hasta un minuto (1,9 MB)
+r.post('/chat/audio', limite(20, 10), express.raw({ type: 'audio/wav', limit: '2100kb' }), async (req, res) => {
+  const w = req.body;
+  if (!Buffer.isBuffer(w) || w.length < 8000 || w.toString('latin1', 0, 4) !== 'RIFF' || w.toString('latin1', 8, 12) !== 'WAVE') return res.status(400).json({ error: 'No se entiende el audio' });
+  if (!ia.activa) return res.status(503).json({ error: 'La IA no está activada' });
+  try {
+    if (!(await ia.hayCupo())) return res.status(503).json({ error: 'Sin cupo por hoy' });
+    res.json({ texto: await ia.oir(w) });
+  } catch (e) { console.error('[ia] audio:', e.message); res.status(503).json({ error: 'No se pudo oír' }); }
 });
 
 // "Nueva conversación": se borra lo hablado
