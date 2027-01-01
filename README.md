@@ -130,7 +130,7 @@ Comprobar: `curl http://127.0.0.1:3000/api/salud` -> `{"ok":true,"db":"conectada
 | `GET /api/pagos/:clave` | la tienda | Al volver de Stripe: si quedó pago |
 
 Los precios los pone el servidor leyendo las páginas publicadas de la tienda (`src/menu.js`). Con
-`STRIPE_SECRETA=sk_test_…` el pago en línea solo sale en `?prueba=1`; con `sk_live_…` les sale a todos.
+`STRIPE_SECRETA=sk_test_…` se paga sin cobrar y el pedido entra marcado PRUEBA; con `sk_live_…` se cobra de verdad.
 Un pedido que espera pago no aparece en el panel hasta que Stripe lo confirma.
 
 La sesión del panel vive en la tabla `sesiones` (solo la huella del código) y vence a medianoche de San José.
