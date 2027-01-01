@@ -39,10 +39,14 @@ REVOKE ALL ON ALL TABLES IN SCHEMA public FROM taz_app;
 GRANT SELECT ON usuarios TO taz_app;
 
 GRANT SELECT, INSERT ON pedidos, entregas, mensajes TO taz_app;
-GRANT UPDATE (estado, cocinero, pago_confirmado, entregado_en) ON pedidos TO taz_app;
+GRANT UPDATE (estado, cocinero, pago_confirmado, entregado_en, espera_pago, stripe_sesion, stripe_en) ON pedidos TO taz_app;
 GRANT UPDATE (foto, creado_en) ON entregas TO taz_app;
 GRANT UPDATE (atendido) ON mensajes TO taz_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON avisos TO taz_app;
+GRANT SELECT, INSERT, DELETE ON conversaciones, chat_mensajes TO taz_app;
+GRANT UPDATE (usado_en, idioma) ON conversaciones TO taz_app;
+GRANT SELECT, INSERT, DELETE ON sesiones TO taz_app;
+GRANT UPDATE (usado_en) ON sesiones TO taz_app;
 
 \echo '>> Permisos de taz_app:'
 SELECT table_name AS tabla, string_agg(privilege_type, ', ' ORDER BY privilege_type) AS permisos

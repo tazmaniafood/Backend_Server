@@ -46,4 +46,5 @@ set +e
 ( set -e; publicar Frontend_consumidor consumidor );        [ $? -eq 0 ] || fallo=1
 ( set -e; publicar Frontend_admin admin );                 [ $? -eq 0 ] || fallo=1
 ( set -e; publicar Frontend_mantenimento mantenimiento );   [ $? -eq 0 ] || fallo=1
+( set -e; publicar Frontend_linktree enlaces );            [ $? -eq 0 ] || fallo=1
 exit "$fallo"

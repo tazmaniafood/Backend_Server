@@ -19,10 +19,10 @@ const ver = (p) => ({
 });
 const uno = async (n) => (await db.query(`SELECT ${CAMPOS} FROM pedidos p LEFT JOIN entregas e USING (numero_pedido) WHERE p.numero_pedido = $1`, [n])).rows[0];
 
-// Lo que está vivo, sin importar de cuándo es, y lo cerrado de los últimos 7 días
+// Lo que espera pago en línea no sale hasta que esté pago. Lo que está vivo, sin importar de cuándo es, y lo cerrado de los últimos 7 días
 r.get('/pedidos', exigir, async (req, res) => {
   const { rows } = await db.query(`SELECT ${CAMPOS} FROM pedidos p LEFT JOIN entregas e USING (numero_pedido)
-    WHERE p.estado NOT IN ('entregado', 'cancelado') OR p.creado_en > now() - interval '7 days' ORDER BY p.numero_pedido DESC LIMIT 1000`);
+    WHERE NOT p.espera_pago AND (p.estado NOT IN ('entregado', 'cancelado') OR p.creado_en > now() - interval '7 days') ORDER BY p.numero_pedido DESC LIMIT 1000`);
   res.set('Cache-Control', 'no-store').json(rows.map(ver));
 });
 

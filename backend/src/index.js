@@ -29,6 +29,7 @@ app.post('/api/salir', sesion.salir);
 app.get('/api/sesion', sesion.exigir, (req, res) => res.json({ usuario: req.sesion.u }));
 
 app.use('/api', require('./rutas/tienda')); // público: pedir, cotizar, preguntar
+app.use('/api', require('./rutas/chat'));   // público: Mi Llave con IA
 app.use('/api', require('./rutas/panel'));  // solo con sesión
 
 app.use((req, res) => res.status(404).json({ error: 'No encontrado' }));

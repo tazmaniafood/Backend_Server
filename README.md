@@ -26,7 +26,10 @@ server-taz/
 │       ├── 001_pedidos_numero_secuencial.sql
 │       ├── 002_tipo_usuario_cocina.sql
 │       ├── 003_un_solo_usuario.sql
-│       └── 004_pedidos_al_panel.sql   # pedidos, entregas y mensajes en el panel
+│       ├── 004_pedidos_al_panel.sql   # pedidos, entregas y mensajes en el panel
+│       ├── 005_avisos.sql             # notificaciones al celular
+│       ├── 006_chat_y_pagos.sql       # memoria del chat y pago en línea
+│       └── 007_sesiones.sql           # sesiones del panel
 ├── nginx/
 │   ├── snippets/
 │   │   ├── taz-ssl.conf             # Certificado y ajustes HTTPS
@@ -36,6 +39,7 @@ server-taz/
 │       ├── taz-consumidor.conf               # palfilo.com       -> /var/www/consumidor
 │       ├── taz-consumidor-mantenimiento.conf # palfilo.com       -> /var/www/mantenimiento
 │       ├── taz-asistente.conf                # asst.palfilo.com -> el chat (asistente.html)
+│       ├── taz-enlaces.conf                  # link.palfilo.com -> /var/www/enlaces
 │       ├── taz-admin.conf                    # admin.palfilo.com -> /var/www/admin
 │       └── taz-admin-mantenimiento.conf      # admin.palfilo.com -> /var/www/mantenimiento
 ├── scripts/
@@ -43,6 +47,8 @@ server-taz/
 │   ├── crear_tablas.sh
 │   ├── clave_admin.sh           # Crea el usuario del panel o cambia su contraseña
 │   ├── activar_avisos.sh        # Notificaciones de pedidos al celular
+│   ├── poner_claves.sh          # Guarda ocultas las claves de la IA y de Stripe
+│   ├── activar_ia_y_pagos.sh    # Tablas del chat, los pagos y las sesiones
 │   ├── desplegar.sh             # Baja la web de GitHub y la publica
 │   ├── instalar_tareas.sh       # Publicación cada 5 min y backup nocturno
 │   └── backup.sh
@@ -119,25 +125,32 @@ Comprobar: `curl http://127.0.0.1:3000/api/salud` -> `{"ok":true,"db":"conectada
 | `POST` y `GET /api/pedidos/:n/entrega` | el panel | Foto de la entrega |
 | `GET /api/mensajes`, `PATCH /api/mensajes/:n` | el panel | Página Respuestas: verlos y marcarlos atendidos |
 
-El total lo suma el servidor, pero el precio de cada línea llega de la página: antes de cobrar por
-Stripe de forma automática hay que tener los precios también aquí.
+| `POST /api/chat`, `POST /api/chat/borrar` | el chat | Mi Llave con IA (Gemini). Guarda la charla y la borra a los 90 días sin uso |
+| `GET /api/opciones` | la tienda | Si la IA y el pago en línea están prendidos |
+| `GET /api/pagos/:clave` | la tienda | Al volver de Stripe: si quedó pago |
+
+Los precios los pone el servidor leyendo las páginas publicadas de la tienda (`src/menu.js`). Con
+`STRIPE_SECRETA=sk_test_…` el pago en línea solo sale en `?prueba=1`; con `sk_live_…` les sale a todos.
+Un pedido que espera pago no aparece en el panel hasta que Stripe lo confirma.
+
+La sesión del panel vive en la tabla `sesiones` (solo la huella del código) y vence a medianoche de San José.
 
 Prueba completa con una base temporal: `sudo bash backend/test/api.sh`
 
 ## 3. Nginx
 
-Los archivos ya vienen con `palfilo.com`, `www.palfilo.com`, `admin.palfilo.com` y `asst.palfilo.com`.
+Los archivos ya vienen con `palfilo.com`, `www.palfilo.com`, `admin.palfilo.com`, `asst.palfilo.com` y `link.palfilo.com`.
 
 Carpetas de las páginas:
 
 ```bash
-mkdir -p /var/www/consumidor /var/www/admin /var/www/mantenimiento
+mkdir -p /var/www/consumidor /var/www/admin /var/www/mantenimiento /var/www/enlaces
 ```
 
-Certificado (uno para los cuatro nombres; los DNS ya deben apuntar al servidor):
+Certificado (uno para los cinco nombres; los DNS ya deben apuntar al servidor):
 
 ```bash
-certbot certonly --nginx -d palfilo.com -d www.palfilo.com -d admin.palfilo.com -d asst.palfilo.com --cert-name palfilo.com --expand
+certbot certonly --nginx -d palfilo.com -d www.palfilo.com -d admin.palfilo.com -d asst.palfilo.com -d link.palfilo.com --cert-name palfilo.com --expand
 ```
 
 Copiar configuración y activar:
@@ -150,6 +163,7 @@ ln -s /etc/nginx/sites-available/taz-http.conf       /etc/nginx/sites-enabled/
 ln -s /etc/nginx/sites-available/taz-consumidor.conf /etc/nginx/sites-enabled/
 ln -s /etc/nginx/sites-available/taz-admin.conf      /etc/nginx/sites-enabled/
 ln -s /etc/nginx/sites-available/taz-asistente.conf  /etc/nginx/sites-enabled/
+ln -s /etc/nginx/sites-available/taz-enlaces.conf    /etc/nginx/sites-enabled/
 nginx -t && systemctl reload nginx
 ```
 
