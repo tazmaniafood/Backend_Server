@@ -21,7 +21,7 @@ r.post('/chat', limite(40, 10), async (req, res) => {
   if (!ia.activa) return res.status(503).json({ error: 'La IA no está activada' });
   try {
     if (!(await ia.hayCupo())) { console.error('[ia] Se llegó al tope del día'); return res.status(503).json({ error: 'Sin cupo por hoy' }); }
-    const { notas, tokens, ...sale } = await ia.responder({ conversacion: b.conversacion, texto, idioma, carro });
+    const { notas, tokens, ...sale } = await ia.responder({ conversacion: b.conversacion, texto, idioma, carro, previo: txt(b.previo, 260) });
     await db.transaccion(async (c) => {
       await c.query('INSERT INTO conversaciones (id, idioma) VALUES ($1, $2) ON CONFLICT (id) DO UPDATE SET usado_en = now(), idioma = EXCLUDED.idioma', [b.conversacion, idioma]);
       await c.query(`INSERT INTO chat_mensajes (conversacion, quien, texto) VALUES ($1, 'cliente', $2)`, [b.conversacion, texto]);

@@ -14,13 +14,13 @@ createServer(async (q, r) => {
       if (b.contents.at(-2).parts.find((p) => p.functionCall).thoughtSignature !== 'firma0') return di({ error: { message: 'falta la firma' } }, 400);
       return fin([{ text: 'pensando', thought: true }, { text: '**Oye:** ' + JSON.stringify(u.parts.map((p) => p.functionResponse.response)) }]);
     }
-    if (/recomienda/.test(m)) return fin([{ text: 'Esta llena bastante.' }, ...f(['mostrar_platos', { ids: ['la-rebosa', 'no-existe'] }])]);
-    if (/hawaiana sin tamaño/.test(m)) return fin(f(['agregar_al_pedido', { id: 'pizza-hawaiana', cantidad: 1 }]));
-    if (/dos hawaianas/.test(m)) return fin([{ text: 'Listo, van.' }, ...f(['agregar_al_pedido', { id: 'pizza-hawaiana', cantidad: 2, tamano: 'Medium', extras: ['Maíz', 'Maíz'], sin: ['jamón'], borde: 'Queso' }], ['agregar_al_pedido', { id: 'coca-cola', cantidad: 1, tamano: '2 L' }])]);
-    if (/mitad/.test(m)) return fin([{ text: 'Va.' }, ...f(['agregar_al_pedido', { id: 'pizza-hawaiana', otra_mitad: 'pizza-tropical', cantidad: 1, tamano: 'Familiar' }])]);
-    if (/quita/.test(m)) return fin(f(['cambiar_cantidad', { linea: 1, cantidad: 0 }]));
-    if (/pagar/.test(m)) return fin([{ text: 'Dale.' }, ...f(['terminar_pedido', {}])]);
-    if (/alergia/.test(m)) return fin([{ text: 'Eso te lo confirma la cocina.' }, ...f(['pasar_al_equipo', { pregunta: '¿Tiene maní?' }])]);
+    if (/recomienda/.test(m)) return fin([{ text: 'Esta llena bastante.' }, ...f(['mostrar_platos', { nombres: ['La Rebosá', 'no existe'] }])]);
+    if (/hawaiana sin tamaño/.test(m)) return fin(f(['agregar', { nombre: 'Hawaiana', cantidad: 1 }]));
+    if (/dos hawaianas/.test(m)) return fin([{ text: 'Listo, van.' }, ...f(['agregar', { nombre: 'Pizza Hawaiana', cantidad: 2, tamano: 'Medium', extras: ['Maíz', 'Maíz'], sin: ['jamón'], borde: 'Queso' }], ['agregar', { nombre: 'Coca Cola', cantidad: 1, tamano: '2 litros' }])]);
+    if (/mitad/.test(m)) return fin([{ text: 'Va.' }, ...f(['agregar', { nombre: 'hawaiana', otra_mitad: 'tropical', cantidad: 1, tamano: 'Familiar' }])]);
+    if (/quita/.test(m)) return fin(f(['cambiar', { linea: 1, cantidad: 0 }]));
+    if (/pagar/.test(m)) return fin([{ text: 'Dale.' }, ...f(['terminar', {}])]);
+    if (/alergia/.test(m)) return fin([{ text: 'Eso te lo confirma la cocina.' }, ...f(['equipo', { pregunta: '¿Tiene maní?' }])]);
     const e = m.match(/pedido (\d+) (\d+)/); if (e) return fin(f(['estado_pedido', { numero: +e[1], celular: e[2] }]));
     if (/caete/.test(m)) return di({ error: {} }, 403); if (/callado/.test(m)) return fin([]);
     return fin([{ text: 'Hola, mi llave.' }]);

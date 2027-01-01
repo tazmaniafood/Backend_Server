@@ -7,14 +7,14 @@ assert.deepEqual((await j('GET', '/opciones')).b, { ia: true, pagos: 'prueba' })
 const conversacion = crypto.randomUUID(), di = async (texto, carro = [], x = {}) => (await j('POST', '/chat', { conversacion, texto, carro, idioma: 'es', ...x }));
 let r = await di('hola'); assert.equal(r.s, 200); assert.equal(r.b.texto, 'Hola, mi llave.');
 r = await di('recomienda algo'); assert.deepEqual(r.b.bloques, [{ t: 'platos', ids: ['la-rebosa'] }]); assert.equal(r.b.carro, undefined);
-let v = (await visto()).at(-1); assert.deepEqual(v.contents.map((c) => c.role), ['user', 'model', 'user'], 'se acuerda de lo anterior'); assert.match(v.system_instruction.parts[0].text, /pizza-hawaiana \| Pizza Hawaiana \| Personal \$13\.00/);
-r = await di('hawaiana sin tamaño'); assert.match(r.b.texto, /Falta el tamaño/); assert.doesNotMatch(r.b.texto, /pensando|\*\*/); assert.equal(r.b.carro, undefined);
+let v = (await visto()).at(-1); assert.deepEqual(v.contents.map((c) => c.role), ['user', 'model', 'user'], 'se acuerda de lo anterior'); assert.match(v.system_instruction.parts[0].text, /Hawaiana 13\/19\/24/);
+r = await di('hawaiana sin tamaño'); assert.equal(r.b.texto, '¿De qué tamaño la Pizza Hawaiana?'); assert.deepEqual(r.b.bloques, [{ t: 'platos', ids: ['pizza-hawaiana'] }]); assert.equal(r.b.carro, undefined);
 r = await di('dos hawaianas', [{ q: 1, n: 'La Rebosá', d: '', p: 1 }]);
 assert.deepEqual(r.b.carro, [{ q: 1, o: 0 }, { q: 2, name: 'Pizza Hawaiana', lines: ['Medium', 'Hawaiana', 'Borde de queso', 'Extra: Maíz x2', 'Sin jamón'], unit: 25 }, { q: 1, name: 'Coca-Cola 2 L', lines: ['Bebida'], unit: 5.5 }]);
 r = await di('dos hawaianas', [], { idioma: 'en' }); assert.deepEqual(r.b.carro[0].lines, ['Medium', 'Hawaiana', 'Borde de queso', 'Extra: Corn x2', 'Sin jamón']);
 r = await di('mitad y mitad'); assert.deepEqual(r.b.carro[0], { q: 1, name: 'Pizza mitad y mitad', lines: ['Familiar', '½ Hawaiana', '½ Tropical'], unit: 26 });
-r = await di('quita la primera', [{ q: 1, n: 'La Rebosá', d: '', p: 19 }, { q: 1, n: 'Sprite 2 L', d: '', p: 5.5 }]); assert.deepEqual(r.b.carro, [{ q: 1, o: 1 }]);
-r = await di('quiero pagar'); assert.match(r.b.texto, /vacío/); assert.equal(r.b.abre, '');
+r = await di('quita la primera', [{ q: 1, n: 'La Rebosá', d: '', p: 19 }, { q: 1, n: 'Sprite 2 L', d: '', p: 5.5 }]); assert.deepEqual(r.b.carro, [{ q: 1, o: 1 }]); assert.equal(r.b.texto, 'Listo, cambiado.');
+r = await di('quiero pagar'); assert.match(r.b.texto, /^Oye:.*vacío/); assert.equal(r.b.abre, '');
 r = await di('quiero pagar', [{ q: 1, n: 'La Rebosá', d: '', p: 19 }]); assert.equal(r.b.abre, 'pagar');
 r = await di('tengo alergia'); assert.deepEqual(r.b.bloques, [{ t: 'equipo', pregunta: '¿Tiene maní?' }]);
 assert.equal((await di('caete')).s, 503); assert.equal((await di('callado')).s, 503); assert.equal((await di('')).s, 400); assert.equal((await j('POST', '/chat', { conversacion: 'x', texto: 'hola' })).s, 400);
@@ -38,7 +38,7 @@ let p = await panel(n); assert.equal(p.pagado, true); assert.equal(p.items[0].d,
 const b = base(), c = base(); const rb = await j('POST', '/pedidos', b), rc = await j('POST', '/pedidos', c); await fetch(`${F}/pagar/${rb.b.pagar.split('/').pop()}`); await fetch(`${F}/pagar/${rc.b.pagar.split('/').pop()}/menos`); await duerme(900);
 assert.equal((await panel(rb.b.numero)).pagado, true); assert.equal(await panel(rc.b.numero), undefined);
 // El chat sabe de los pedidos de esta conversación; de otros, solo con número y celular
-await di('hola'); assert.match((await visto()).at(-1).contents.at(-1).parts[0].text, new RegExp(`#${n}, recibido[^\n]*pagado, \\$62`));
+await di('hola'); assert.match((await visto()).at(-1).contents.at(-1).parts[0].text, new RegExp(`#${rb.b.numero}, recibido[^\n]*pagado, \\$62`));
 assert.match((await di(`pedido ${n} 4085550199`)).b.texto, /recibido/); assert.match((await di(`pedido ${n} 4085550000`)).b.texto, /No hay un pedido/);
 await j('POST', '/chat/borrar', { conversacion }); await di('hola'); assert.equal((await visto()).at(-1).contents.length, 1);
 // Sesiones: en la base solo está la huella, vencen a medianoche de San José y cambiar la contraseña las cierra

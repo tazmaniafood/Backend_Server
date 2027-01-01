@@ -34,7 +34,7 @@ function leer([pz, sa, mz, be, ini, idi]) {
   const tams = opciones(pz, 'size').sort((x, y) => x.i - y.i).map(con);
   const pizzas = opciones(pz, 'base').map((o) => con({ tipo: 'pizza', libre: o.a['data-custom'] === '1', n: o.n, ing: o.ing, precios: o.a['data-pz'].split(',').map(Number) }))
     .map((o) => ({ ...o, nombre: o.libre ? o.n : `Pizza ${o.n}` }));
-  const platos = [...opciones(sa, 'base'), ...opciones(mz, 'base')].map((o) => con({ tipo: 'plato', n: o.a['data-name'], ing: o.ing, precios: [o.p] })).map((o) => ({ ...o, nombre: o.n }));
+  const platos = [...opciones(sa, 'base').map((o) => ({ ...o, grupo: 'salchicosteña' })), ...opciones(mz, 'base').map((o) => ({ ...o, grupo: 'mazorcada' }))].map((o) => con({ tipo: 'plato', grupo: o.grupo, n: o.a['data-name'], ing: o.ing, precios: [o.p] })).map((o) => ({ ...o, nombre: o.n }));
   const bebidas = trozos(be, /<[a-z]+ class="bb\b[^>]*>/g).map(({ a, dentro }) => {
     const T = trozos(dentro, /<button[^>]*class="tam"[^>]*>/g).map((t) => t.a);
     return { tipo: 'bebida', n: a['data-n'], nombre: a['data-n'], ing: [], tams: T.map((t) => t['data-l']), precios: T.map((t) => Number(t['data-p'])) };
@@ -129,4 +129,4 @@ function precio(M, { n, d }) {
   return fin(partes === 2 ? 'Pizza mitad y mitad' : 'Pizza en cuartos');
 }
 
-module.exports = { menu, precio, leer, norm };
+module.exports = { menu, precio, leer, norm, slug };
